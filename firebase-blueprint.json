@@ -1,0 +1,750 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Student or admin account document storing grade, role, VIP status, Vendy Points, ZAR earnings, streak, referral code, and moderation state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "photo_url": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "admin"]
+        },
+        "is_vip": {
+          "type": "boolean"
+        },
+        "vip_expires_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "is_founder": {
+          "type": "boolean"
+        },
+        "last_vip_voucher": {
+          "type": ["string", "null"],
+          "maxLength": 32
+        },
+        "vp_balance": {
+          "type": "integer"
+        },
+        "earnings_zar": {
+          "type": "number"
+        },
+        "streak_days": {
+          "type": "integer"
+        },
+        "referral_code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "referred_by": {
+          "type": ["string", "null"],
+          "maxLength": 6
+        },
+        "violation_count": {
+          "type": "integer"
+        },
+        "is_banned": {
+          "type": "boolean"
+        },
+        "last_check_in_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "weekly_watched_ids": {
+          "type": "array"
+        },
+        "week_reset_date": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "last_completed_video": {
+          "type": ["string", "null"],
+          "maxLength": 128
+        },
+        "iq_credit": {
+          "type": "integer"
+        },
+        "last_spin_date": {
+          "type": ["string", "null"],
+          "maxLength": 10
+        },
+        "last_iq_score_id": {
+          "type": ["string", "null"],
+          "maxLength": 128
+        },
+        "claimed_referral_count": {
+          "type": "integer"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "email",
+        "grade",
+        "role",
+        "is_vip",
+        "vip_expires_at",
+        "is_founder",
+        "vp_balance",
+        "earnings_zar",
+        "streak_days",
+        "referral_code",
+        "referred_by",
+        "violation_count",
+        "is_banned",
+        "last_check_in_date",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "Voucher": {
+      "title": "Voucher",
+      "description": "Single-use 30-day R34 VIP cash voucher code.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "days": {
+          "type": "integer"
+        },
+        "used": {
+          "type": "boolean"
+        },
+        "used_by": {
+          "type": ["string", "null"],
+          "maxLength": 128
+        },
+        "redeemed_by": {
+          "type": ["string", "null"],
+          "maxLength": 128
+        },
+        "used_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "days", "used", "used_by", "used_at", "created_by", "created_at"]
+    },
+    "GeneralSettings": {
+      "title": "GeneralSettings",
+      "description": "Global application settings including configurable external VIP payment link (Yoco/PayFast).",
+      "type": "object",
+      "properties": {
+        "payment_url": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 300
+        },
+        "payment_provider_label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "vip_price_zar": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["payment_url", "payment_provider_label", "vip_price_zar", "updated_at"]
+    },
+    "FounderStats": {
+      "title": "FounderStats",
+      "description": "Atomic counter tracking the first 50 Founding Member VIP activations.",
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "max_spots": {
+          "type": "integer"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["count", "max_spots", "updated_at"]
+    },
+    "VipPaymentProof": {
+      "title": "VipPaymentProof",
+      "description": "Student proof-of-payment submission for online R34 VIP activation awaiting owner approval.",
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "note": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "amount_zar": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "reviewed_by": {
+          "type": ["string", "null"],
+          "maxLength": 128
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["user_id", "username", "email", "reference", "note", "amount_zar", "status", "reviewed_by", "created_at", "updated_at"]
+    },
+    "MarketplaceListing": {
+      "title": "MarketplaceListing",
+      "description": "Student-to-student marketplace item listing for textbooks, calculators, study gear, and guides.",
+      "type": "object",
+      "properties": {
+        "sellerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sellerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sellerIsVip": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Textbooks", "Uniforms", "Electronics", "Calculators & Stationery", "Study Guides & Notes", "Peer Tutoring", "Other"]
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["All Grades", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"]
+        },
+        "priceCents": {
+          "type": "integer"
+        },
+        "originalPriceCents": {
+          "type": ["integer", "null"]
+        },
+        "vpPrice": {
+          "type": "integer"
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["New", "Like New", "Good", "Used"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "imageUrls": {
+          "type": "array"
+        },
+        "isUrgentFlashDeal": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "reserved", "sold"]
+        },
+        "reservedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sellerId", "sellerName", "title", "description", "category", "grade", "priceCents", "vpPrice", "condition", "status", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User-scoped notification alert for streaks, marketplace offers, and study rewards.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "type": {
+          "type": "string",
+          "enum": ["reward", "market", "study"]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "title", "body", "type", "read", "createdAt"]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "Saved marketplace listing bookmark owned by a student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "listingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "listingId", "createdAt"]
+    },
+    "PastPaper": {
+      "title": "PastPaper",
+      "description": "Owner-curated past exam paper and memo published for students by grade and subject.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "grade": { "type": "string", "enum": ["Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"] },
+        "year": { "type": "integer" },
+        "term": { "type": "string", "enum": ["Term 1", "Term 2 / June", "Term 3 / Prelim", "Final NSC", "Term 2", "Term 3", "Term 4", "Final"] },
+        "paperUrl": { "type": "string", "minLength": 8, "maxLength": 800 },
+        "memoUrl": { "type": ["string", "null"], "maxLength": 800 },
+        "sampleUrl": { "type": ["string", "null"], "maxLength": 800 },
+        "sampleType": { "type": ["string", "null"], "enum": ["pdf", "image"] },
+        "is_vip_only": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "grade", "year", "term", "paperUrl", "is_vip_only", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "VideoLesson": {
+      "title": "VideoLesson",
+      "description": "Owner-curated YouTube video lesson entry for students filtered by grade and subject.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "grade": { "type": "string", "enum": ["Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"] },
+        "durationLabel": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "videoUrl": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "is_vip_only": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "grade", "durationLabel", "videoUrl", "is_vip_only", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CompletedVideoRecord": {
+      "title": "CompletedVideoRecord",
+      "description": "Tracks completed video lessons per student so completion VP is awarded only once per video.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vpAwarded": { "type": "integer" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "vpAwarded", "completedAt"]
+    },
+    "IqTest": {
+      "title": "IqTest",
+      "description": "Owner-managed Daily IQ quiz challenge supporting multi-question timed rounds or legacy single questions.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "timeLimitSeconds": { "type": "integer" },
+        "questions": { "type": "array" },
+        "question": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "integer" },
+        "explanation": { "type": "string", "maxLength": 400 },
+        "grade": { "type": "string", "enum": ["All Grades", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"] },
+        "vpReward": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "activatedDate": { "type": ["string", "null"], "maxLength": 10 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["grade", "vpReward", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "IqScore": {
+      "title": "IqScore",
+      "description": "Official ranked Daily IQ attempt per student per day used for the Friday Cash Prize Leaderboard and 1v1 Battles.",
+      "type": "object",
+      "properties": {
+        "testId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "grade": { "type": "string", "enum": ["Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"] },
+        "isVip": { "type": "boolean" },
+        "isFounder": { "type": "boolean" },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "completionTimeSeconds": { "type": "number" },
+        "vpEarned": { "type": "integer" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "weekKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "battleChallenger": { "type": ["string", "null"], "maxLength": 40 },
+        "battleTargetScore": { "type": ["integer", "null"] },
+        "battleTargetTime": { "type": ["number", "null"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["testId", "testTitle", "userId", "username", "grade", "isVip", "isFounder", "score", "totalQuestions", "completionTimeSeconds", "vpEarned", "dateKey", "weekKey", "createdAt"]
+    },
+    "GradeWarsWeek": {
+      "title": "GradeWarsWeek",
+      "description": "Weekly Live Grade Wars aggregate VP leaderboard comparing Grade 8 through Grade 12 without exposing user PII.",
+      "type": "object",
+      "properties": {
+        "weekKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "grade8Vp": { "type": "integer" },
+        "grade9Vp": { "type": "integer" },
+        "grade10Vp": { "type": "integer" },
+        "grade11Vp": { "type": "integer" },
+        "grade12Vp": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["weekKey", "grade8Vp", "grade9Vp", "grade10Vp", "grade11Vp", "grade12Vp", "updatedAt"]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Non-PII lookup table mapping 6-character referral codes to referrer UIDs and referral counts for free IQ credit rewards.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[A-Z0-9]{6}$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "claimCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "ownerUid", "claimCount", "createdAt", "updatedAt"]
+    },
+    "CampusAd": {
+      "title": "CampusAd",
+      "description": "Owner-managed promotional banner or sponsor announcement.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "ctaLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "targetUrl": { "type": "string", "minLength": 8, "maxLength": 300 },
+        "placement": { "type": "string", "enum": ["marketplace", "study_hub", "banner"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "ctaLabel", "targetUrl", "placement", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "StudentPoll": {
+      "title": "StudentPoll",
+      "description": "Owner-managed campus poll with bounded answer options.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "options": { "type": "array" },
+        "grade": { "type": "string", "enum": ["All Grades", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["question", "options", "grade", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MarketplaceRequest": {
+      "title": "MarketplaceRequest",
+      "description": "Student 'Looking For' buyer request specifying needed item or tutoring, grade, and ZAR budget.",
+      "type": "object",
+      "properties": {
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "buyerIsVip": { "type": "boolean" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "category": { "type": "string", "enum": ["Textbooks", "Uniforms", "Electronics", "Calculators & Stationery", "Study Guides & Notes", "Peer Tutoring", "Other"] },
+        "grade": { "type": "string", "enum": ["All Grades", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"] },
+        "budgetCents": { "type": "integer" },
+        "status": { "type": "string", "enum": ["open", "fulfilled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerId", "buyerName", "title", "description", "category", "grade", "budgetCents", "status", "createdAt", "updatedAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Flagged marketplace listing or buyer request submitted for owner moderation review.",
+      "type": "object",
+      "properties": {
+        "targetType": { "type": "string", "enum": ["listing", "request"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetOwnerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetOwnerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "reason": { "type": "string", "enum": ["Scam / Fake Item", "Inappropriate Content", "Spam / Misleading", "Harassment / Safety"] },
+        "details": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "reviewedBy": { "type": ["string", "null"], "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetType", "targetId", "targetTitle", "targetOwnerId", "targetOwnerName", "reporterId", "reporterName", "reason", "details", "status", "createdAt", "updatedAt"]
+    },
+    "MarketplaceMessage": {
+      "title": "MarketplaceMessage",
+      "description": "Peer-to-peer marketplace direct message between buyer and seller.",
+      "type": "object",
+      "properties": {
+        "contextType": { "type": "string", "enum": ["listing", "request"] },
+        "contextId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contextTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderIsVip": { "type": "boolean" },
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "participants": { "type": "array" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["contextType", "contextId", "contextTitle", "senderId", "senderName", "recipientId", "recipientName", "participants", "text", "createdAt"]
+    },
+    "SellerContact": {
+      "title": "SellerContact",
+      "description": "Verified record that a buyer has messaged a seller, unlocking 1-to-5 star seller rating.",
+      "type": "object",
+      "properties": {
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contextId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerId", "sellerId", "contextId", "updatedAt"]
+    },
+    "SellerRating": {
+      "title": "SellerRating",
+      "description": "1-to-5 star seller rating left by a buyer who messaged the seller.",
+      "type": "object",
+      "properties": {
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "maxLength": 240 },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerId", "buyerName", "sellerId", "rating", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Owner- and admin-restricted student profile containing grade, role, VIP status, VP wallet, ZAR earnings, streak, weekly watched video tracking, and moderation state."
+    },
+    "/users/{userId}/completed_videos/{videoId}": {
+      "schema": { "$ref": "#/entities/CompletedVideoRecord" },
+      "description": "Per-student completed video lessons preventing duplicate completion VP rewards."
+    },
+    "/vouchers/{voucherCode}": {
+      "schema": { "$ref": "#/entities/Voucher" },
+      "description": "Single-use 30-day R34 VIP cash voucher codes."
+    },
+    "/settings/general": {
+      "schema": { "$ref": "#/entities/GeneralSettings" },
+      "description": "Global payment URL and VIP price settings."
+    },
+    "/settings/founders": {
+      "schema": { "$ref": "#/entities/FounderStats" },
+      "description": "Atomic counter of Founding Member VIP activations (capped at 50)."
+    },
+    "/vip_payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/VipPaymentProof" },
+      "description": "Student proof-of-payment submissions for manual owner approval."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/MarketplaceListing" },
+      "description": "Student marketplace items filterable by grade and category."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User-scoped notifications for VP rewards, streaks, and marketplace activity."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkItem" },
+      "description": "Student saved marketplace listings."
+    },
+    "/papers/{paperId}": {
+      "schema": { "$ref": "#/entities/PastPaper" },
+      "description": "Owner-managed past exam papers and marking memos."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoLesson" },
+      "description": "Owner-managed study video lessons."
+    },
+    "/iq_tests/{testId}": {
+      "schema": { "$ref": "#/entities/IqTest" },
+      "description": "Owner-managed Daily IQ quizzes."
+    },
+    "/iq_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/IqScore" },
+      "description": "Ranked Daily IQ quiz submissions keyed by {testId}_{dateKey}_{userId}."
+    },
+    "/grade_wars/{weekKey}": {
+      "schema": { "$ref": "#/entities/GradeWarsWeek" },
+      "description": "Live weekly VP totals per grade for Grade Wars."
+    },
+    "/referral_codes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Non-PII referral code ownership and claim counter."
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/CampusAd" },
+      "description": "Owner-managed sponsor banners and announcements."
+    },
+    "/polls/{pollId}": {
+      "schema": { "$ref": "#/entities/StudentPoll" },
+      "description": "Owner-managed student polls."
+    },
+    "/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/MarketplaceRequest" },
+      "description": "Student 'Looking For' marketplace buyer requests."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Flagged marketplace listing or request safety reports reviewed by owner admin."
+    },
+    "/marketplace_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/MarketplaceMessage" },
+      "description": "Participant-scoped direct messages for marketplace listings and requests."
+    },
+    "/seller_contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/SellerContact" },
+      "description": "Verified buyer-seller contact edge allowing 1-5 star ratings."
+    },
+    "/seller_ratings/{ratingId}": {
+      "schema": { "$ref": "#/entities/SellerRating" },
+      "description": "1-to-5 star seller ratings from verified contacted buyers."
+    }
+  }
+}

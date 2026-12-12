@@ -1,0 +1,1241 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'shudufh12@gmail.com';
+    }
+
+    function isValidStudentGrade(grade) {
+      return grade in ['Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'];
+    }
+
+    function isValidFilterGrade(grade) {
+      return grade in ['All Grades', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'];
+    }
+
+    function isValidOptionList(opts) {
+      return opts is list
+        && opts.size() >= 2
+        && opts.size() <= 4
+        && opts[0] is string && opts[0].size() >= 1 && opts[0].size() <= 160
+        && opts[1] is string && opts[1].size() >= 1 && opts[1].size() <= 160
+        && (opts.size() < 3 || (opts[2] is string && opts[2].size() >= 1 && opts[2].size() <= 160))
+        && (opts.size() < 4 || (opts[3] is string && opts[3].size() >= 1 && opts[3].size() <= 160));
+    }
+
+    function isValidQuizQuestion(q) {
+      return q is map
+        && q.keys().hasAll(['question', 'options', 'correctIndex'])
+        && q.keys().hasOnly(['question', 'options', 'correctIndex', 'explanation'])
+        && q.question is string && q.question.size() >= 5 && q.question.size() <= 300
+        && isValidOptionList(q.options)
+        && q.correctIndex is int && q.correctIndex >= 0 && q.correctIndex < q.options.size()
+        && (!('explanation' in q) || (q.explanation is string && q.explanation.size() <= 400));
+    }
+
+    function isValidQuizQuestionList(qs) {
+      return qs is list
+        && qs.size() >= 1
+        && qs.size() <= 15
+        && isValidQuizQuestion(qs[0])
+        && (qs.size() < 2 || isValidQuizQuestion(qs[1]))
+        && (qs.size() < 3 || isValidQuizQuestion(qs[2]))
+        && (qs.size() < 4 || isValidQuizQuestion(qs[3]))
+        && (qs.size() < 5 || isValidQuizQuestion(qs[4]))
+        && (qs.size() < 6 || isValidQuizQuestion(qs[5]))
+        && (qs.size() < 7 || isValidQuizQuestion(qs[6]))
+        && (qs.size() < 8 || isValidQuizQuestion(qs[7]))
+        && (qs.size() < 9 || isValidQuizQuestion(qs[8]))
+        && (qs.size() < 10 || isValidQuizQuestion(qs[9]))
+        && (qs.size() < 11 || isValidQuizQuestion(qs[10]))
+        && (qs.size() < 12 || isValidQuizQuestion(qs[11]))
+        && (qs.size() < 13 || isValidQuizQuestion(qs[12]))
+        && (qs.size() < 14 || isValidQuizQuestion(qs[13]))
+        && (qs.size() < 15 || isValidQuizQuestion(qs[14]));
+    }
+
+    function isValidListingCategory(cat) {
+      return cat in [
+        'Textbooks',
+        'Uniforms',
+        'Electronics',
+        'Calculators & Stationery',
+        'Study Guides & Notes',
+        'Peer Tutoring',
+        'Other',
+        'Calculators',
+        'Study Gear',
+        'Notes & Guides',
+        'Tutoring'
+      ];
+    }
+
+    function isValidListingCondition(cond) {
+      return cond in ['New', 'Like New', 'Good', 'Used', 'Digital'];
+    }
+
+    function isValidImageUrlList(urls) {
+      return urls is list
+        && urls.size() <= 3
+        && (urls.size() < 1 || (urls[0] is string && urls[0].size() >= 8 && urls[0].size() <= 800 && urls[0].matches('^https://.*')))
+        && (urls.size() < 2 || (urls[1] is string && urls[1].size() >= 8 && urls[1].size() <= 800 && urls[1].matches('^https://.*')))
+        && (urls.size() < 3 || (urls[2] is string && urls[2].size() >= 8 && urls[2].size() <= 800 && urls[2].matches('^https://.*')));
+    }
+
+    function isValidParticipantList(parts) {
+      return parts is list
+        && parts.size() == 2
+        && isValidId(parts[0])
+        && isValidId(parts[1])
+        && parts[0] != parts[1];
+    }
+
+    function isValidWeeklyWatchedList(ids) {
+      return ids is list
+        && ids.size() <= 5
+        && (ids.size() < 1 || isValidId(ids[0]))
+        && (ids.size() < 2 || isValidId(ids[1]))
+        && (ids.size() < 3 || isValidId(ids[2]))
+        && (ids.size() < 4 || isValidId(ids[3]))
+        && (ids.size() < 5 || isValidId(ids[4]));
+    }
+
+    function existingIqCredit(data) {
+      return 'iq_credit' in data ? data.iq_credit : 0;
+    }
+
+    function incomingIqCredit(data) {
+      return 'iq_credit' in data ? data.iq_credit : 0;
+    }
+
+    function existingClaimedReferrals(data) {
+      return 'claimed_referral_count' in data ? data.claimed_referral_count : 0;
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints
+    // =========================================================================
+    function isValidUser(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'email', 'grade', 'role', 'is_vip', 'vip_expires_at',
+          'is_founder', 'vp_balance', 'earnings_zar', 'streak_days',
+          'referral_code', 'referred_by', 'violation_count', 'is_banned',
+          'last_check_in_date', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'email', 'photo_url', 'grade', 'role', 'is_vip', 'vip_expires_at',
+          'is_founder', 'last_vip_voucher', 'vp_balance', 'earnings_zar', 'streak_days',
+          'referral_code', 'referred_by', 'violation_count', 'is_banned',
+          'last_check_in_date', 'weekly_watched_ids', 'week_reset_date', 'last_completed_video',
+          'iq_credit', 'last_spin_date', 'last_iq_score_id', 'claimed_referral_count',
+          'created_at', 'updated_at'
+        ])
+        && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 40
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('photo_url' in data) || (data.photo_url is string && data.photo_url.size() <= 500))
+        && isValidStudentGrade(data.grade)
+        && data.role in ['student', 'admin']
+        && data.is_vip is bool
+        && (data.vip_expires_at == null || data.vip_expires_at is timestamp)
+        && data.is_founder is bool
+        && (!('last_vip_voucher' in data) || data.last_vip_voucher == null || (data.last_vip_voucher is string && data.last_vip_voucher.size() >= 6 && data.last_vip_voucher.size() <= 32 && data.last_vip_voucher.matches('^[A-Z0-9_\\-]+$')))
+        && data.vp_balance is int && data.vp_balance >= 0 && data.vp_balance <= 10000000
+        && (data.earnings_zar is int || data.earnings_zar is float) && data.earnings_zar >= 0 && data.earnings_zar <= 10000000
+        && data.streak_days is int && data.streak_days >= 1 && data.streak_days <= 3650
+        && data.referral_code is string && data.referral_code.size() == 6 && data.referral_code.matches('^[A-Z0-9]{6}$')
+        && (data.referred_by == null || (data.referred_by is string && data.referred_by.size() == 6 && data.referred_by.matches('^[A-Z0-9]{6}$')))
+        && data.violation_count is int && data.violation_count >= 0 && data.violation_count <= 1000
+        && data.is_banned is bool
+        && data.last_check_in_date is string && data.last_check_in_date.size() == 10 && data.last_check_in_date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('weekly_watched_ids' in data) || (data.weekly_watched_ids is list && data.weekly_watched_ids.size() <= 5))
+        && (!('week_reset_date' in data) || data.week_reset_date == null || data.week_reset_date is timestamp)
+        && (!('last_completed_video' in data) || data.last_completed_video == null || isValidId(data.last_completed_video))
+        && (!('iq_credit' in data) || (data.iq_credit is int && data.iq_credit >= 0 && data.iq_credit <= 1000))
+        && (!('last_spin_date' in data) || data.last_spin_date == null || (data.last_spin_date is string && data.last_spin_date.size() == 10 && data.last_spin_date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && (!('last_iq_score_id' in data) || data.last_iq_score_id == null || isValidId(data.last_iq_score_id))
+        && (!('claimed_referral_count' in data) || (data.claimed_referral_count is int && data.claimed_referral_count >= 0 && data.claimed_referral_count <= 1000))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidVoucher(data) {
+      return data.keys().hasAll(['code', 'days', 'used', 'used_by', 'used_at', 'created_by', 'created_at'])
+        && data.keys().hasOnly(['code', 'days', 'used', 'used_by', 'redeemed_by', 'used_at', 'created_by', 'created_at'])
+        && data.code is string && data.code.size() >= 6 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9_\\-]+$')
+        && data.days is int && data.days >= 1 && data.days <= 365
+        && data.used is bool
+        && (data.used_by == null || isValidId(data.used_by))
+        && (!('redeemed_by' in data) || data.redeemed_by == null || isValidId(data.redeemed_by))
+        && (data.used_at == null || data.used_at is timestamp)
+        && isValidId(data.created_by)
+        && data.created_at is timestamp;
+    }
+
+    function isValidGeneralSettings(data) {
+      return data.keys().hasAll(['payment_url', 'payment_provider_label', 'vip_price_zar', 'updated_at'])
+        && data.keys().hasOnly(['payment_url', 'payment_provider_label', 'vip_price_zar', 'updated_at'])
+        && data.payment_url is string && data.payment_url.size() >= 8 && data.payment_url.size() <= 300
+        && data.payment_url.matches('^https://.*')
+        && data.payment_provider_label is string && data.payment_provider_label.size() >= 2 && data.payment_provider_label.size() <= 60
+        && data.vip_price_zar is int && data.vip_price_zar >= 1 && data.vip_price_zar <= 10000
+        && data.updated_at is timestamp;
+    }
+
+    function isValidFounderStats(data) {
+      return data.keys().hasAll(['count', 'max_spots', 'updated_at'])
+        && data.keys().hasOnly(['count', 'max_spots', 'updated_at'])
+        && data.count is int && data.count >= 0 && data.count <= 50
+        && data.max_spots == 50
+        && data.updated_at is timestamp;
+    }
+
+    function isValidVipPayment(data) {
+      return data.keys().hasAll([
+          'user_id', 'username', 'email', 'reference', 'note',
+          'amount_zar', 'status', 'reviewed_by', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'user_id', 'username', 'email', 'reference', 'note',
+          'amount_zar', 'status', 'reviewed_by', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.user_id)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 40
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.reference is string && data.reference.size() >= 3 && data.reference.size() <= 80
+        && data.note is string && data.note.size() >= 3 && data.note.size() <= 400
+        && data.amount_zar == 34
+        && data.status in ['pending', 'approved', 'rejected']
+        && (data.reviewed_by == null || isValidId(data.reviewed_by))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidListing(data) {
+      return data.keys().hasAll([
+          'sellerId', 'sellerName', 'title', 'description', 'category',
+          'grade', 'priceCents', 'vpPrice', 'condition', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sellerId', 'sellerName', 'sellerIsVip', 'title', 'description', 'category',
+          'grade', 'priceCents', 'originalPriceCents', 'vpPrice', 'condition',
+          'imageUrl', 'imageUrls', 'isUrgentFlashDeal', 'status', 'reservedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.sellerId)
+        && data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 80
+        && (!('sellerIsVip' in data) || data.sellerIsVip is bool)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 100
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 600
+        && isValidListingCategory(data.category)
+        && isValidFilterGrade(data.grade)
+        && data.priceCents is int && data.priceCents >= 0 && data.priceCents <= 5000000
+        && (!('originalPriceCents' in data) || data.originalPriceCents == null || (data.originalPriceCents is int && data.originalPriceCents >= 0 && data.originalPriceCents <= 5000000))
+        && data.vpPrice is int && data.vpPrice >= 0 && data.vpPrice <= 100000
+        && isValidListingCondition(data.condition)
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 800))
+        && (!('imageUrls' in data) || isValidImageUrlList(data.imageUrls))
+        && (!('isUrgentFlashDeal' in data) || data.isUrgentFlashDeal is bool)
+        && data.status in ['available', 'reserved', 'sold']
+        && (!('reservedBy' in data) || data.reservedBy == null || isValidId(data.reservedBy))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRequest(data) {
+      return data.keys().hasAll([
+          'buyerId', 'buyerName', 'title', 'description', 'category',
+          'grade', 'budgetCents', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'buyerId', 'buyerName', 'buyerIsVip', 'title', 'description', 'category',
+          'grade', 'budgetCents', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.buyerId)
+        && data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 80
+        && (!('buyerIsVip' in data) || data.buyerIsVip is bool)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 100
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 600
+        && isValidListingCategory(data.category)
+        && isValidFilterGrade(data.grade)
+        && data.budgetCents is int && data.budgetCents >= 0 && data.budgetCents <= 5000000
+        && data.status in ['open', 'fulfilled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'targetType', 'targetId', 'targetTitle', 'targetOwnerId', 'targetOwnerName',
+          'reporterId', 'reporterName', 'reason', 'details', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'targetType', 'targetId', 'targetTitle', 'targetOwnerId', 'targetOwnerName',
+          'reporterId', 'reporterName', 'reason', 'details', 'status', 'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.targetType in ['listing', 'request']
+        && isValidId(data.targetId)
+        && data.targetTitle is string && data.targetTitle.size() >= 1 && data.targetTitle.size() <= 120
+        && isValidId(data.targetOwnerId)
+        && data.targetOwnerName is string && data.targetOwnerName.size() >= 1 && data.targetOwnerName.size() <= 80
+        && isValidId(data.reporterId)
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80
+        && data.reason in ['Scam / Fake Item', 'Inappropriate Content', 'Spam / Misleading', 'Harassment / Safety']
+        && data.details is string && data.details.size() <= 400
+        && data.status in ['open', 'resolved', 'dismissed']
+        && (!('reviewedBy' in data) || data.reviewedBy == null || isValidId(data.reviewedBy))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMarketplaceMessage(data) {
+      return data.keys().hasAll([
+          'contextType', 'contextId', 'contextTitle', 'senderId', 'senderName',
+          'recipientId', 'recipientName', 'participants', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'contextType', 'contextId', 'contextTitle', 'senderId', 'senderName',
+          'senderIsVip', 'recipientId', 'recipientName', 'participants', 'text', 'createdAt'
+        ])
+        && data.contextType in ['listing', 'request']
+        && isValidId(data.contextId)
+        && data.contextTitle is string && data.contextTitle.size() >= 1 && data.contextTitle.size() <= 120
+        && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && (!('senderIsVip' in data) || data.senderIsVip is bool)
+        && isValidId(data.recipientId)
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80
+        && isValidParticipantList(data.participants)
+        && data.senderId == data.participants[0]
+        && data.recipientId == data.participants[1]
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSellerContact(data) {
+      return data.keys().hasAll(['buyerId', 'sellerId', 'contextId', 'updatedAt'])
+        && data.keys().hasOnly(['buyerId', 'sellerId', 'contextId', 'updatedAt'])
+        && isValidId(data.buyerId)
+        && isValidId(data.sellerId)
+        && data.buyerId != data.sellerId
+        && isValidId(data.contextId)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSellerRating(data) {
+      return data.keys().hasAll(['buyerId', 'buyerName', 'sellerId', 'rating', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['buyerId', 'buyerName', 'sellerId', 'rating', 'comment', 'listingId', 'createdAt', 'updatedAt'])
+        && isValidId(data.buyerId)
+        && data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 80
+        && isValidId(data.sellerId)
+        && data.buyerId != data.sellerId
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && (!('comment' in data) || (data.comment is string && data.comment.size() <= 240))
+        && (!('listingId' in data) || isValidId(data.listingId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'body', 'type', 'read', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'body', 'type', 'read', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 300
+        && data.type in ['reward', 'market', 'study']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['userId', 'listingId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'listingId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.listingId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPaper(data) {
+      return data.keys().hasAll([
+          'title', 'subject', 'grade', 'year', 'term', 'paperUrl',
+          'is_vip_only', 'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'subject', 'grade', 'year', 'term', 'paperUrl', 'memoUrl',
+          'sampleUrl', 'sampleType', 'is_vip_only', 'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 60
+        && isValidStudentGrade(data.grade)
+        && data.year is int && data.year >= 2000 && data.year <= 2035
+        && data.term in ['Term 1', 'Term 2 / June', 'Term 3 / Prelim', 'Final NSC', 'Term 2', 'Term 3', 'Term 4', 'Final']
+        && data.paperUrl is string && data.paperUrl.size() >= 8 && data.paperUrl.size() <= 800 && data.paperUrl.matches('^https://.*')
+        && (!('memoUrl' in data) || data.memoUrl == null || (data.memoUrl is string && data.memoUrl.size() <= 800 && data.memoUrl.matches('^https://.*')))
+        && (!('sampleUrl' in data) || data.sampleUrl == null || (data.sampleUrl is string && data.sampleUrl.size() <= 800 && data.sampleUrl.matches('^https://.*')))
+        && (!('sampleType' in data) || data.sampleType == null || data.sampleType in ['pdf', 'image'])
+        && data.is_vip_only is bool
+        && data.published is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideo(data) {
+      return data.keys().hasAll([
+          'title', 'subject', 'grade', 'durationLabel', 'videoUrl',
+          'is_vip_only', 'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'subject', 'grade', 'durationLabel', 'videoUrl',
+          'is_vip_only', 'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 60
+        && isValidStudentGrade(data.grade)
+        && data.durationLabel is string && data.durationLabel.size() >= 2 && data.durationLabel.size() <= 20
+        && data.videoUrl is string && data.videoUrl.size() >= 8 && data.videoUrl.size() <= 500 && data.videoUrl.matches('^https://.*')
+        && data.is_vip_only is bool
+        && data.published is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIqTest(data) {
+      return data.keys().hasAll([
+          'grade', 'vpReward', 'active', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'timeLimitSeconds', 'questions',
+          'question', 'options', 'correctIndex', 'explanation',
+          'grade', 'vpReward', 'active', 'activatedDate', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && (
+          (
+            'title' in data
+            && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+            && 'timeLimitSeconds' in data
+            && data.timeLimitSeconds is int && data.timeLimitSeconds >= 15 && data.timeLimitSeconds <= 1800
+            && 'questions' in data
+            && isValidQuizQuestionList(data.questions)
+          )
+          ||
+          (
+            'question' in data
+            && data.question is string && data.question.size() >= 5 && data.question.size() <= 300
+            && 'options' in data
+            && isValidOptionList(data.options)
+            && 'correctIndex' in data
+            && data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex < data.options.size()
+            && (!('explanation' in data) || (data.explanation is string && data.explanation.size() <= 400))
+          )
+        )
+        && isValidFilterGrade(data.grade)
+        && data.vpReward is int && data.vpReward >= 5 && data.vpReward <= 200
+        && data.active is bool
+        && (!('activatedDate' in data) || data.activatedDate == null || (data.activatedDate is string && data.activatedDate.size() == 10 && data.activatedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIqScore(data) {
+      return data.keys().hasAll([
+          'testId', 'testTitle', 'userId', 'username', 'grade', 'isVip', 'isFounder',
+          'score', 'totalQuestions', 'completionTimeSeconds', 'vpEarned', 'dateKey', 'weekKey', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'testId', 'testTitle', 'userId', 'username', 'grade', 'isVip', 'isFounder',
+          'score', 'totalQuestions', 'completionTimeSeconds', 'vpEarned', 'dateKey', 'weekKey',
+          'battleChallenger', 'battleTargetScore', 'battleTargetTime', 'createdAt'
+        ])
+        && isValidId(data.testId)
+        && data.testTitle is string && data.testTitle.size() >= 2 && data.testTitle.size() <= 120
+        && isValidId(data.userId)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 40
+        && isValidStudentGrade(data.grade)
+        && data.isVip is bool
+        && data.isFounder is bool
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 15
+        && data.score is int && data.score >= 0 && data.score <= data.totalQuestions
+        && (data.completionTimeSeconds is int || data.completionTimeSeconds is float)
+        && data.completionTimeSeconds >= 0 && data.completionTimeSeconds <= 3600
+        && data.vpEarned in [0, 25, 50]
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.weekKey is string && data.weekKey.size() == 10 && data.weekKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('battleChallenger' in data) || data.battleChallenger == null || (data.battleChallenger is string && data.battleChallenger.size() <= 40))
+        && (!('battleTargetScore' in data) || data.battleTargetScore == null || (data.battleTargetScore is int && data.battleTargetScore >= 0 && data.battleTargetScore <= 15))
+        && (!('battleTargetTime' in data) || data.battleTargetTime == null || ((data.battleTargetTime is int || data.battleTargetTime is float) && data.battleTargetTime >= 0 && data.battleTargetTime <= 3600))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGradeWars(data) {
+      return data.keys().hasAll(['weekKey', 'grade8Vp', 'grade9Vp', 'grade10Vp', 'grade11Vp', 'grade12Vp', 'updatedAt'])
+        && data.keys().hasOnly(['weekKey', 'grade8Vp', 'grade9Vp', 'grade10Vp', 'grade11Vp', 'grade12Vp', 'updatedAt'])
+        && data.weekKey is string && data.weekKey.size() == 10 && data.weekKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.grade8Vp is int && data.grade8Vp >= 0 && data.grade8Vp <= 10000000
+        && data.grade9Vp is int && data.grade9Vp >= 0 && data.grade9Vp <= 10000000
+        && data.grade10Vp is int && data.grade10Vp >= 0 && data.grade10Vp <= 10000000
+        && data.grade11Vp is int && data.grade11Vp >= 0 && data.grade11Vp <= 10000000
+        && data.grade12Vp is int && data.grade12Vp >= 0 && data.grade12Vp <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralCode(data) {
+      return data.keys().hasAll(['code', 'ownerUid', 'claimCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'ownerUid', 'claimCount', 'createdAt', 'updatedAt'])
+        && data.code is string && data.code.size() == 6 && data.code.matches('^[A-Z0-9]{6}$')
+        && isValidId(data.ownerUid)
+        && data.claimCount is int && data.claimCount >= 0 && data.claimCount <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAd(data) {
+      return data.keys().hasAll([
+          'title', 'body', 'ctaLabel', 'targetUrl', 'placement',
+          'active', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'body', 'ctaLabel', 'targetUrl', 'placement',
+          'active', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 100
+        && data.body is string && data.body.size() >= 5 && data.body.size() <= 300
+        && data.ctaLabel is string && data.ctaLabel.size() >= 2 && data.ctaLabel.size() <= 40
+        && data.targetUrl is string && data.targetUrl.size() >= 8 && data.targetUrl.size() <= 300 && data.targetUrl.matches('^https://.*')
+        && data.placement in ['marketplace', 'study_hub', 'banner']
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPoll(data) {
+      return data.keys().hasAll([
+          'question', 'options', 'grade', 'active', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'question', 'options', 'grade', 'active', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.question is string && data.question.size() >= 5 && data.question.size() <= 240
+        && isValidOptionList(data.options)
+        && isValidFilterGrade(data.grade)
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().vp_balance == 10
+        && incoming().earnings_zar == 0
+        && incoming().streak_days == 1
+        && incoming().violation_count == 0
+        && incoming().is_banned == false
+        && incoming().referred_by != incoming().referral_code
+        && incoming().created_at <= request.time
+        && incoming().updated_at <= request.time
+        && (
+          (incoming().referred_by == null && incomingIqCredit(incoming()) == 0)
+          ||
+          (
+            incoming().referred_by != null
+            && incomingIqCredit(incoming()) >= 0
+            && incomingIqCredit(incoming()) <= 1
+            && exists(/databases/$(database)/documents/referral_codes/$(incoming().referred_by))
+          )
+        )
+        && (
+          (
+            isAdmin()
+            && incoming().role == 'admin'
+            && incoming().is_vip == true
+            && incoming().is_founder == true
+          )
+          ||
+          (
+            !isAdmin()
+            && incoming().role == 'student'
+            && incoming().is_vip == false
+            && incoming().vip_expires_at == null
+            && incoming().is_founder == false
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && incoming().uid == existing().uid
+        && incoming().created_at == existing().created_at
+        && incoming().referral_code == existing().referral_code
+        && incoming().referred_by == existing().referred_by
+        && incoming().updated_at <= request.time
+        && isValidUser(incoming())
+        && (
+          isAdmin()
+          || isValidStudentUpdate(userId)
+        );
+      allow delete: if isAdmin();
+
+      match /completed_videos/{videoId} {
+        allow get, list: if isSignedIn() && isOwner(userId);
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(videoId)
+          && incoming().keys().hasAll(['videoId', 'vpAwarded', 'completedAt'])
+          && incoming().keys().hasOnly(['videoId', 'vpAwarded', 'completedAt'])
+          && incoming().videoId == videoId
+          && incoming().vpAwarded in [10, 20]
+          && incoming().completedAt is timestamp && incoming().completedAt <= request.time
+          && exists(/databases/$(database)/documents/videos/$(videoId));
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    function isValidStudentUpdate(userId) {
+      let inc = incoming();
+      let ext = existing();
+      let changed = inc.diff(ext).affectedKeys();
+      let vipUnchanged = inc.is_vip == ext.is_vip
+        && inc.vip_expires_at == ext.vip_expires_at
+        && inc.is_founder == ext.is_founder;
+      return isOwner(userId)
+        && ext.is_banned == false
+        && inc.role == 'student'
+        && ext.role == 'student'
+        && inc.earnings_zar == ext.earnings_zar
+        && inc.violation_count == ext.violation_count
+        && inc.is_banned == false
+        && (
+          (
+            vipUnchanged
+            && (
+              // Action 1: Update student username, grade, or avatar
+              changed.hasOnly(['username', 'grade', 'photo_url', 'updated_at'])
+              ||
+              // Action 2: Daily login streak check-in (bounded +100 VP max per new calendar date; allows 2x VIP 50 VP)
+              (
+                changed.hasOnly(['streak_days', 'vp_balance', 'last_check_in_date', 'updated_at'])
+                && inc.last_check_in_date != ext.last_check_in_date
+                && inc.streak_days >= 1
+                && inc.streak_days <= ext.streak_days + 1
+                && inc.vp_balance >= ext.vp_balance
+                && inc.vp_balance <= ext.vp_balance + 100
+              )
+              ||
+              // Action 5: VIP study download reward (+5 VP max per download for active VIP members)
+              (
+                changed.hasOnly(['vp_balance', 'updated_at'])
+                && ext.is_vip == true
+                && inc.vp_balance >= ext.vp_balance
+                && inc.vp_balance <= ext.vp_balance + 5
+              )
+              ||
+              // Action 6: Weekly free video tracking & Monday 00:00 reset
+              (
+                changed.hasOnly(['weekly_watched_ids', 'week_reset_date', 'updated_at'])
+                && inc.vp_balance == ext.vp_balance
+                && isValidWeeklyWatchedList(inc.weekly_watched_ids)
+                && inc.week_reset_date is timestamp
+                && inc.week_reset_date > request.time
+                && inc.week_reset_date <= request.time + duration.value(8, 'd')
+              )
+              ||
+              // Action 7: One-time per-video completion VP reward (+10 VP student, +20 VP VIP)
+              (
+                changed.hasOnly(['vp_balance', 'last_completed_video', 'updated_at'])
+                && inc.last_completed_video is string
+                && isValidId(inc.last_completed_video)
+                && !exists(/databases/$(database)/documents/users/$(userId)/completed_videos/$(inc.last_completed_video))
+                && getAfter(/databases/$(database)/documents/users/$(userId)/completed_videos/$(inc.last_completed_video)).data.videoId == inc.last_completed_video
+                && inc.vp_balance == ext.vp_balance + (ext.is_vip == true ? 20 : 10)
+              )
+              ||
+              // Action 8: Daily Cosmic Spin (max +1 iq_credit and/or +50 VP once per calendar date)
+              (
+                changed.hasOnly(['iq_credit', 'vp_balance', 'last_spin_date', 'updated_at'])
+                && inc.last_spin_date is string
+                && (!('last_spin_date' in ext) || inc.last_spin_date != ext.last_spin_date)
+                && incomingIqCredit(inc) >= existingIqCredit(ext)
+                && incomingIqCredit(inc) <= existingIqCredit(ext) + 1
+                && inc.vp_balance >= ext.vp_balance
+                && inc.vp_balance <= ext.vp_balance + 50
+              )
+              ||
+              // Action 9: Atomic Ranked Daily IQ Quiz Submission (consumes 1 iq_credit if not VIP; awards +25/+50 VP)
+              (
+                changed.hasOnly(['vp_balance', 'iq_credit', 'last_iq_score_id', 'updated_at'])
+                && inc.last_iq_score_id is string
+                && isValidId(inc.last_iq_score_id)
+                && !exists(/databases/$(database)/documents/iq_scores/$(inc.last_iq_score_id))
+                && getAfter(/databases/$(database)/documents/iq_scores/$(inc.last_iq_score_id)).data.userId == request.auth.uid
+                && (
+                  (
+                    ext.is_vip == true
+                    && (ext.vip_expires_at == null || ext.vip_expires_at > request.time)
+                    && incomingIqCredit(inc) == existingIqCredit(ext)
+                    && inc.vp_balance == ext.vp_balance + 50
+                  )
+                  ||
+                  (
+                    (ext.is_vip == false || (ext.vip_expires_at != null && ext.vip_expires_at <= request.time))
+                    && existingIqCredit(ext) >= 1
+                    && incomingIqCredit(inc) == existingIqCredit(ext) - 1
+                    && inc.vp_balance == ext.vp_balance + 25
+                  )
+                )
+              )
+              ||
+              // Action 10: Claim Referral Bonus (+1 iq_credit and +15/+30 VP per newly joined friend)
+              (
+                changed.hasOnly(['iq_credit', 'vp_balance', 'claimed_referral_count', 'updated_at'])
+                && exists(/databases/$(database)/documents/referral_codes/$(ext.referral_code))
+                && get(/databases/$(database)/documents/referral_codes/$(ext.referral_code)).data.ownerUid == request.auth.uid
+                && inc.claimed_referral_count > existingClaimedReferrals(ext)
+                && inc.claimed_referral_count <= get(/databases/$(database)/documents/referral_codes/$(ext.referral_code)).data.claimCount
+                && incomingIqCredit(inc) == existingIqCredit(ext) + (inc.claimed_referral_count - existingClaimedReferrals(ext))
+                && inc.vp_balance >= ext.vp_balance
+                && inc.vp_balance <= ext.vp_balance + ((inc.claimed_referral_count - existingClaimedReferrals(ext)) * 30)
+              )
+            )
+          )
+          ||
+          // Action 3: Auto-expire VIP when vip_expires_at has passed
+          (
+            changed.hasOnly(['is_vip', 'updated_at'])
+            && ext.is_vip == true
+            && ext.vip_expires_at != null
+            && ext.vip_expires_at <= request.time
+            && inc.is_vip == false
+            && inc.vip_expires_at == ext.vip_expires_at
+            && inc.is_founder == ext.is_founder
+          )
+          ||
+          // Action 4: Atomic single-use cash voucher redemption (syncs with vouchers/{code} & settings/founders)
+          (
+            changed.hasOnly(['is_vip', 'vip_expires_at', 'is_founder', 'last_vip_voucher', 'updated_at'])
+            && inc.is_vip == true
+            && inc.vip_expires_at is timestamp
+            && inc.vip_expires_at > request.time
+            && inc.vip_expires_at <= request.time + duration.value(366, 'd')
+            && inc.last_vip_voucher is string
+            && isValidId(inc.last_vip_voucher)
+            && exists(/databases/$(database)/documents/vouchers/$(inc.last_vip_voucher))
+            && get(/databases/$(database)/documents/vouchers/$(inc.last_vip_voucher)).data.used == false
+            && getAfter(/databases/$(database)/documents/vouchers/$(inc.last_vip_voucher)).data.used == true
+            && getAfter(/databases/$(database)/documents/vouchers/$(inc.last_vip_voucher)).data.used_by == request.auth.uid
+            && (
+              (ext.is_founder == true && inc.is_founder == true)
+              ||
+              (ext.is_founder == false && inc.is_founder == false)
+              ||
+              (
+                ext.is_founder == false
+                && inc.is_founder == true
+                && (
+                  (!exists(/databases/$(database)/documents/settings/founders)
+                    && getAfter(/databases/$(database)/documents/settings/founders).data.count == 1)
+                  ||
+                  (exists(/databases/$(database)/documents/settings/founders)
+                    && get(/databases/$(database)/documents/settings/founders).data.count < 50
+                    && getAfter(/databases/$(database)/documents/settings/founders).data.count == get(/databases/$(database)/documents/settings/founders).data.count + 1)
+                )
+              )
+            )
+          )
+        );
+    }
+
+    match /referral_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(code)
+        && isValidReferralCode(incoming())
+        && incoming().code == code
+        && incoming().ownerUid == request.auth.uid
+        && incoming().claimCount == 0
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(code)
+        && isValidReferralCode(incoming())
+        && incoming().code == existing().code
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerUid != request.auth.uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time
+        && incoming().claimCount == existing().claimCount + 1
+        && incoming().diff(existing()).affectedKeys().hasOnly(['claimCount', 'updatedAt'])
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.referred_by == code;
+      allow delete: if isAdmin();
+    }
+
+    match /vouchers/{voucherCode} {
+      allow get: if isSignedIn() && isValidId(voucherCode);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(voucherCode)
+        && isValidVoucher(incoming())
+        && incoming().code == voucherCode
+        && incoming().used == false
+        && incoming().used_by == null
+        && (!('redeemed_by' in incoming()) || incoming().redeemed_by == null)
+        && incoming().used_at == null
+        && incoming().created_by == request.auth.uid
+        && incoming().created_at <= request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(voucherCode)
+        && isValidVoucher(incoming())
+        && (
+          isAdmin()
+          ||
+          (
+            existing().used == false
+            && incoming().used == true
+            && incoming().used_by == request.auth.uid
+            && (!('redeemed_by' in incoming()) || incoming().redeemed_by == request.auth.uid)
+            && incoming().used_at <= request.time
+            && incoming().code == existing().code
+            && incoming().days == existing().days
+            && incoming().created_by == existing().created_by
+            && incoming().created_at == existing().created_at
+            && incoming().diff(existing()).affectedKeys().hasOnly(['used', 'used_by', 'redeemed_by', 'used_at'])
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_vip == true
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.last_vip_voucher == voucherCode
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if settingId in ['general', 'founders'];
+      allow list: if false;
+      allow create: if (
+          (settingId == 'general' && isAdmin() && isValidGeneralSettings(incoming()) && incoming().updated_at <= request.time)
+          ||
+          (settingId == 'founders' && isValidFounderStats(incoming()) && incoming().updated_at <= request.time && (
+            isAdmin()
+            ||
+            (
+              isVerifiedUser()
+              && incoming().count == 1
+              && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_founder == true
+              && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_vip == true
+            )
+          ))
+        );
+      allow update: if (
+          (settingId == 'general' && isAdmin() && isValidGeneralSettings(incoming()) && incoming().updated_at <= request.time)
+          ||
+          (settingId == 'founders' && isValidFounderStats(incoming()) && incoming().updated_at <= request.time && (
+            isAdmin()
+            ||
+            (
+              isVerifiedUser()
+              && existing().count < 50
+              && incoming().count == existing().count + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['count', 'updated_at'])
+              && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_founder == true
+              && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_vip == true
+            )
+          ))
+        );
+      allow delete: if false;
+    }
+
+    match /vip_payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (existing().user_id == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().user_id == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(paymentId)
+        && isValidVipPayment(incoming())
+        && incoming().user_id == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().amount_zar == 34
+        && incoming().reviewed_by == null
+        && incoming().created_at <= request.time
+        && incoming().updated_at <= request.time;
+      allow update: if isAdmin()
+        && isValidId(paymentId)
+        && isValidVipPayment(incoming())
+        && existing().status == 'pending'
+        && incoming().user_id == existing().user_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at <= request.time
+        && incoming().reviewed_by == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'updated_at']);
+      allow delete: if isAdmin();
+    }
+
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && incoming().sellerId == request.auth.uid
+        && incoming().status == 'available'
+        && !('reservedBy' in incoming())
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && (
+          isAdmin()
+          ||
+          (
+            incoming().sellerId == existing().sellerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt <= request.time
+            && (
+              (
+                existing().sellerId == request.auth.uid
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'title', 'description', 'category', 'grade', 'priceCents', 'originalPriceCents',
+                  'vpPrice', 'condition', 'imageUrl', 'imageUrls', 'isUrgentFlashDeal',
+                  'sellerIsVip', 'status', 'reservedBy', 'updatedAt'
+                ])
+              )
+              ||
+              (
+                existing().sellerId != request.auth.uid
+                && existing().status == 'available'
+                && incoming().status == 'reserved'
+                && incoming().reservedBy == request.auth.uid
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reservedBy', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() || (isVerifiedUser() && isValidId(listingId) && existing().sellerId == request.auth.uid);
+    }
+
+    match /requests/{requestId} {
+      allow get: if isValidId(requestId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidRequest(incoming())
+        && incoming().buyerId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidRequest(incoming())
+        && (
+          isAdmin()
+          ||
+          (
+            existing().buyerId == request.auth.uid
+            && incoming().buyerId == existing().buyerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt <= request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'category', 'grade', 'budgetCents', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() || (isVerifiedUser() && isValidId(requestId) && existing().buyerId == request.auth.uid);
+    }
+
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (isAdmin() || existing().reporterId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || existing().reporterId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'open'
+        && (!('reviewedBy' in incoming()) || incoming().reviewedBy == null)
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isAdmin()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().targetType == existing().targetType
+        && incoming().targetId == existing().targetId
+        && incoming().reporterId == existing().reporterId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time
+        && incoming().reviewedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /marketplace_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) && (request.auth.uid in existing().participants || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in existing().participants || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidMarketplaceMessage(incoming())
+        && incoming().senderId == request.auth.uid
+        && incoming().createdAt <= request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /seller_contacts/{contactId} {
+      allow get: if isSignedIn() && isValidId(contactId) && (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(contactId)
+        && isValidSellerContact(incoming())
+        && incoming().buyerId == request.auth.uid
+        && contactId == incoming().buyerId + '_' + incoming().sellerId
+        && incoming().updatedAt <= request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(contactId)
+        && isValidSellerContact(incoming())
+        && incoming().buyerId == existing().buyerId
+        && incoming().sellerId == existing().sellerId
+        && incoming().buyerId == request.auth.uid
+        && incoming().updatedAt <= request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /seller_ratings/{ratingId} {
+      allow get: if isValidId(ratingId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(ratingId)
+        && isValidSellerRating(incoming())
+        && incoming().buyerId == request.auth.uid
+        && ratingId == incoming().buyerId + '_' + incoming().sellerId
+        && exists(/databases/$(database)/documents/seller_contacts/$(incoming().buyerId + '_' + incoming().sellerId))
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(ratingId)
+        && isValidSellerRating(incoming())
+        && existing().buyerId == request.auth.uid
+        && incoming().buyerId == existing().buyerId
+        && incoming().sellerId == existing().sellerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'listingId', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().createdAt <= request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isVerifiedUser()
+        && isValidId(notificationId)
+        && existing().userId == request.auth.uid;
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow get: if isSignedIn() && isValidId(bookmarkId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && isValidBookmark(incoming())
+        && incoming().createdAt <= request.time
+        && exists(/databases/$(database)/documents/listings/$(incoming().listingId));
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && existing().userId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // Owner-Only Admin Collections & Ranked Daily IQ / Grade Wars
+    // =========================================================================
+    match /papers/{paperId} {
+      allow get: if isValidId(paperId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(paperId)
+        && isValidPaper(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isAdmin()
+        && isValidId(paperId)
+        && isValidPaper(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isAdmin()
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /iq_tests/{testId} {
+      allow get: if isValidId(testId) && (existing().active == true || isSignedIn());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(testId)
+        && isValidIqTest(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isAdmin()
+        && isValidId(testId)
+        && isValidIqTest(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /iq_scores/{scoreId} {
+      allow get: if isValidId(scoreId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(scoreId)
+        && isValidIqScore(incoming())
+        && incoming().userId == request.auth.uid
+        && scoreId == incoming().testId + '_' + incoming().dateKey + '_' + request.auth.uid
+        && incoming().createdAt <= request.time
+        && exists(/databases/$(database)/documents/iq_tests/$(incoming().testId))
+        && (
+          isAdmin()
+          || getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.last_iq_score_id == scoreId
+        );
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /grade_wars/{weekKey} {
+      allow get: if isValidId(weekKey);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(weekKey)
+        && isValidGradeWars(incoming())
+        && incoming().weekKey == weekKey
+        && incoming().updatedAt <= request.time
+        && (incoming().grade8Vp + incoming().grade9Vp + incoming().grade10Vp + incoming().grade11Vp + incoming().grade12Vp) <= 100
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.vp_balance > get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vp_balance;
+      allow update: if isVerifiedUser()
+        && isValidId(weekKey)
+        && isValidGradeWars(incoming())
+        && incoming().weekKey == existing().weekKey
+        && incoming().updatedAt <= request.time
+        && incoming().grade8Vp >= existing().grade8Vp
+        && incoming().grade9Vp >= existing().grade9Vp
+        && incoming().grade10Vp >= existing().grade10Vp
+        && incoming().grade11Vp >= existing().grade11Vp
+        && incoming().grade12Vp >= existing().grade12Vp
+        && ((incoming().grade8Vp - existing().grade8Vp)
+          + (incoming().grade9Vp - existing().grade9Vp)
+          + (incoming().grade10Vp - existing().grade10Vp)
+          + (incoming().grade11Vp - existing().grade11Vp)
+          + (incoming().grade12Vp - existing().grade12Vp)) <= 100
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.vp_balance > get(/databases/$(database)/documents/users/$(request.auth.uid)).data.vp_balance;
+      allow delete: if isAdmin();
+    }
+
+    match /ads/{adId} {
+      allow get: if isValidId(adId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adId)
+        && isValidAd(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isAdmin()
+        && isValidId(adId)
+        && isValidAd(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /polls/{pollId} {
+      allow get: if isValidId(pollId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(pollId)
+        && isValidPoll(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isAdmin()
+        && isValidId(pollId)
+        && isValidPoll(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time;
+      allow delete: if isAdmin();
+    }
+  }
+}

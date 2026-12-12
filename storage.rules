@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'shudufh12@gmail.com';
+    }
+
+    function isVipStudent() {
+      return isSignedIn()
+        && firestore.get(/databases/ai-studio-84a856f6-6338-49d8-9084-7ca83f58bdcc/documents/users/$(request.auth.uid)).data.is_vip == true;
+    }
+
+    // Public Free Sample Previews (cover PDF or sample image)
+    match /papers/samples/{allPaths=**} {
+      allow read: if true;
+      allow write: if isOwnerAdmin();
+    }
+
+    // VIP-Only Full Question Papers & Marking Memos
+    match /papers/vip/{allPaths=**} {
+      allow read: if isOwnerAdmin() || isVipStudent();
+      allow write: if isOwnerAdmin();
+    }
+
+    // Marketplace Item Photos
+    match /listings/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

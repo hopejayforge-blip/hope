@@ -1,0 +1,6 @@
+{
+  "name": "Vendy",
+  "description": "Cosmic Neon student marketplace and study hub for Grade 8–12 learners with past papers, video lessons, daily IQ challenges, and peer chat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

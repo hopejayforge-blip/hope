@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Vendy</string>
+    <string name="app_tagline">Student Marketplace &amp; Study Hub</string>
+    <string name="nav_market">Market</string>
+    <string name="nav_papers">Papers</string>
+    <string name="nav_lessons">Lessons</string>
+    <string name="nav_daily_iq">Daily IQ</string>
+    <string name="nav_chat">Chat</string>
+    <string name="sign_in_google">Sign In</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="data_saver_on">Data Saver On</string>
+    <string name="data_saver_off">Data Saver Off</string>
+    <string name="vip_badge">VIP</string>
+    <string name="vip_founder">VIP Founder</string>
+    <string name="upgrade_vip">VIP (R34/mo)</string>
+    <string name="owner_admin_title">Owner Admin</string>
+    <string name="study_tools_label">Study Tools</string>
+    <string name="error_auth_required">Please sign in with Google first.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>
